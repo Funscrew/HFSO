@@ -263,6 +263,14 @@ void CHFSOClient::HandleEvents() {
     }
     break;
 
+    //case EEventType::RemoteDisconnect:
+    //{
+    //  auto ep = evt->Content.Disconnected.Endpoint;
+    //  ep->Disconnect(EDisconnectReason::Normal);
+    //  int x = 10;
+    //}
+    //break;
+
     default:
       throw std::runtime_error("Unsupported client event type!");
     }

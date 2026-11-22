@@ -64,7 +64,7 @@ namespace HFSO::Tests
 
   // ----------------------------------------------------------------------------------------------------------------
   // Shows that we can manually disconnect a client, messages are exchanged as expected, and so on. 
-  void CanManuallyDisconnectClient(){
+  void CanManuallyDisconnectClient() {
     CSetupOptions ops;
     CTestContext context;
     SetupDefaultTestContext(context, ops);
@@ -72,18 +72,30 @@ namespace HFSO::Tests
     context.StartAll();
     context.RunGame(1000);
 
-    AssertEqual(EClientState::Active,  context.Client1->State());
+    AssertEqual(EClientState::Active, context.Client1->State());
     AssertEqual(EClientState::Active, context.Client2->State());
 
     // Client 1 does a manual disconnect.  Its remote should also disconnect:
-    auto r1 = context.Client1->GetRemote();
-    auto r2 = context.Client2->GetRemote();
+    auto c1 = context.Client1;
+    auto c2 = context.Client2;
+    auto r1 = c1->GetRemote();
+    auto r2 = c2->GetRemote();
 
     r1->Disconnect(EDisconnectReason::Normal);
 
     // This should be more than enough time to process messages....
     context.RunGame(500);
 
+
+
+    AssertEqual(EEndpointState::Available, r1->State());
+    AssertEqual(EEndpointState::Available, r2->State());
+
+    AssertEqual(EClientState::Complete, c1->State());
+    AssertEqual(EClientState::Complete, c2->State());
+
+    // Get the messages sent between the clients to make sure that everyone is getting the signals we expect.
+    // AssertFail("Complete this test please!");
 
     // Here we need some kind of way to see when messages are sent / processed...  Very handy for test code + overall system design....
     // Like if we wanted to make some other kind of endpoint (not just rollback) then we go ahead and have it have ways to 'plug in' to

@@ -11,7 +11,7 @@ namespace funscrew::HFSO {
 
 
   // ====================================================================================================================
-  enum EMsgType {
+  enum class EMsgType : uint8_t {
     Invalid = 0,
     SyncRequest = 1,
     SyncReply = 2,
@@ -81,7 +81,7 @@ namespace funscrew::HFSO {
         /// REFACTOR: I don't think this is actually useful.....
         uint8_t Ready;
       } SyncReply;
-      
+
       /// <summary>
       /// This is used for both Disconnect and DisconnectAck messages.
       /// </summary>
@@ -111,21 +111,23 @@ namespace funscrew::HFSO {
     // ------------------------------------------------------------------------------------------------------------
     uint16_t DataSize() {
       switch (Header.Type) {
-      case EMsgType::SyncRequest:
+      case (uint8_t)EMsgType::SyncRequest:
       {
         uint16_t res = sizeof(uint64_t) + sizeof(int) + sizeof(uint8_t) + sizeof(uint16_t) + Content.SyncRequest.DataSize;
         return res;
       }
-      case EMsgType::SyncReply:
+      case (uint8_t)EMsgType::SyncReply:
       {
-        uint16_t res = sizeof(SyncReply);
+        uint16_t res = sizeof(CMsg::Content.SyncReply);
         return res;
       }
 
-      case EMsgType::Disconnect:
-      case EMsgType::DisconnectAck:
-        uint16_t res = sizeof(Disconnect);
+      case (uint8_t)EMsgType::Disconnect:
+      case (uint8_t)EMsgType::DisconnectAck:
+      {
+        uint16_t res = sizeof(CMsg::Content.Disconnect);
         return res;
+      }
 
       default:
         throw std::runtime_error("Unknown / unsupported header type!");
@@ -133,7 +135,7 @@ namespace funscrew::HFSO {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    inline bool IsSyncMessage() const { return Header.Type == EMsgType::SyncRequest || Header.Type == EMsgType::SyncReply; }
+    inline bool IsSyncMessage() const { return Header.Type == (uint8_t)EMsgType::SyncRequest || Header.Type == (uint8_t)EMsgType::SyncReply; }
   };
 
 }

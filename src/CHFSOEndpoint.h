@@ -138,7 +138,12 @@ namespace funscrew::HFSO
     /// <summary>
     /// Remote stopped responding.  Disconnect immediately.
     /// </summary>
-    IdleTimeout
+    IdleTimeout,
+
+    /// <summary>
+    /// A disconnect message from the remote was received.  We are doing a mutual disconnect.
+    /// </summary>
+    RemoteDisconnect,
   };
 
   // ============================================================================================================

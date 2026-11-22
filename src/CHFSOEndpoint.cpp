@@ -76,7 +76,6 @@ namespace funscrew::HFSO {
     auto oldState = _State;
     _State = newState;
 
-
     switch (newState) {
     case EEndpointState::Connected:
     {
@@ -94,6 +93,7 @@ namespace funscrew::HFSO {
       _ConnectData.DisconnectStart = _UDP->Clock()->GetTime();
       SendDisconnectMessage();
     }
+    break;
 
     case EEndpointState::Disconnected:
     {
@@ -134,31 +134,25 @@ namespace funscrew::HFSO {
       SendSyncRequest();
     }
     return true;
-    //// If the remote is expecting more sync data, then we will send it!
-    //if (rs.Ready == 0) {
-    //  SendSyncRequest();
-    //}
-    //else { 
-    //  // TODO: LOG: We will no longer send sync requests....
-    //}
-    //if (_State == EEndpointState::Connecting) { 
-    //  SendSyncRequest();
-    //}
-    //else {
-    //  int x = 10;
-    //}
-    //return true;
-    // throw std::runtime_error("not supported!");
   }
 
   // -------------------------------------------------------------------------------------------------------------
   bool CHFSOEndpoint::OnDisconnect(const CMsg* msg, int msgSize) {
-    throw std::runtime_error("not supported!");
+    // Remote is disconnecting, so let's send an ACK.
+    // We will also mark the endpoint as disconnected, even if the disconnect ACK never reaches them.
+    SendDisconnectAck();
+
+    // Let the remote disconnect that we are going to disconnect too
+    // NOTE: This will probably cause problems if the disconnect ACK signal isn't sent out....
+    this->Disconnect(EDisconnectReason::RemoteDisconnect);
+
+    return true;
   }
 
   // -------------------------------------------------------------------------------------------------------------
   bool CHFSOEndpoint::OnDisconnectAck(const CMsg* msg, int msgSize) {
-    throw std::runtime_error("not supported!");
+    SetState(EEndpointState::Disconnected);
+    return true;
   }
 
   // -------------------------------------------------------------------------------------------------------------
@@ -339,6 +333,7 @@ namespace funscrew::HFSO {
     break;
 
     // Both of these disconnects are immediate!
+    case EDisconnectReason::RemoteDisconnect:
     case EDisconnectReason::IdleTimeout:
     case EDisconnectReason::ConnectTimeout:
     {

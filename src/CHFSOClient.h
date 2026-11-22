@@ -40,6 +40,11 @@ namespace funscrew::HFSO
     Invalid = 0,
     ClientConnected,
     ClientDisconnected,
+
+    /// <summary>
+    /// A disconnect message from a remote was received.
+    /// </summary>
+    RemoteDisconnect
   };
 
   // ============================================================================================================
