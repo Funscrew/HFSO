@@ -1,0 +1,121 @@
+#include "CTestContext.h"
+
+using namespace HFSO::Tests;
+
+
+// ----------------------------------------------------------------------------------------------------------------
+void CTestContext::StartAll() {
+  Client1->Start();
+
+  // NOTE: We could add some kind of start delay here too?  What would we be testing with that setup...?
+  Client2->Start();
+}
+
+
+
+
+// ----------------------------------------------------------------------------------------------------------------
+const int TIME_INTERVAL = 1;
+void  CTestContext::RunGame(int totalTime, std::function<void(uint8_t*, int, int)>* setInputs)
+{
+  for (int curTime = 0; curTime < totalTime; curTime++)
+  {
+    RunStep(TIME_INTERVAL, setInputs);
+  }
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+const int FRAME_INTERVAL = 16;
+void CTestContext::RunStep(int interval, std::function<void(uint8_t*, int, int)>* setInputs)
+{
+  // NOTE: We have to do something about when there are different clocks.....
+  Clock1->AddTime(interval);
+  int curTime = Clock1->GetTime();
+
+  //if (ReplayAppliance != null)
+  //{
+  //  ReplayAppliance.Update();
+  //}
+
+  if (curTime % FRAME_INTERVAL == 0)
+  {
+    // This is where a normal game frame would be processed.
+    // TODO: I want to change the inputs per frame.  Data doesn't matter, just that it can be exchanged.
+    // int len = ;  // HINT: (Client1 + Client2).Count;
+    for (int clientIndex = 0; clientIndex < ClientCount; clientIndex++)
+    {
+      auto client = AllClients[clientIndex];
+
+      if (setInputs)
+      {
+        (*setInputs)(nullptr, 1, 2); //  (InputBuffers[clientIndex], client.GetLocalPlayer().PlayerIndex, curTime);
+      }
+
+      RunFrame(client); //, clientIndex, TotalInputDataSize);
+
+      ++LastFrame;
+    }
+
+  }
+  else
+  {
+    // TODO: A proper idle() function.....    (see Program.cs for example)
+    // This is where we would send out the player inputs and so on....
+    for (int j = 0; j < ClientCount; j++)
+    {
+      auto c = AllClients[j];
+      c->Idle();
+    }
+  }
+}
+
+
+// ------------------------------------------------------------------------------------------------------
+bool CTestContext::RunFrame(CHFSOClient* client)
+{
+  if (!client->IsSynchronizing())
+  {
+    bool syncOK = client->SyncInput(); ///testInput, INPUT_SIZE, GGPOConsts.MAX_PLAYERS);
+
+    // Tell the client that we have moved ahead one frame.
+    if (syncOK)
+    {
+      client->IncrementFrame();
+    }
+    return syncOK;
+  }
+
+  return false;
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+int CTestContext::RunUntilMessage(EMsgType msgType, CSimHFSOEndpoint* target, int maxTime)
+{
+
+  // We need to have some kind of listener on that endpoint....
+
+  throw std::runtime_error("finish me!");
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+void CTestContext::CancelNextMsg(EMsgType msgType, CSimHFSOEndpoint* target, int nTimes)
+{
+  throw std::runtime_error("finish me!");
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+CTestContext::~CTestContext() {
+
+  DEL(Clock1);
+  //if (UseSameClock) {
+  //  Clock2 = nullptr;
+  //}
+
+  DEL(Network);
+  DEL(Blaster1);
+  // DEL(Clock2);
+  DEL(Blaster2);
+  DEL(Client1);
+  DEL(Client2);
+}
+

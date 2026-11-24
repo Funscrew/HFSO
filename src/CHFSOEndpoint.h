@@ -211,11 +211,6 @@ namespace funscrew::HFSO
     bool OnQualityReply(const CMsg* msg, int msgSize);
     bool OnKeepAlive(const CMsg* msg, int msgSize);
 
-    //// These might be dropped.....
-    //bool OnInputAck(CMsg* msg, int msgSize) ;         
-    //bool OnData(CMsg* msg, int msgSize);					     
-
-
 
   protected:
     CHFSOClient* _Parent = nullptr;
@@ -233,7 +228,8 @@ namespace funscrew::HFSO
     void SendDisconnectMessage();
     void SendDisconnectAck();
 
-    void SendMsg(CMsg* msg);
+    virtual void SendMsg(CMsg* msg);
+
     void SetState(EEndpointState newState);
 
     uint16_t _RecvSequence = 0;

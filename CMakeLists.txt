@@ -47,12 +47,16 @@ set (EXAMPLE_SOURCES
     src/toml.hpp
     src/drewCo.Logging.hpp
     src/drewCo.CLI.hpp
-    src/NetworkTests.h
-    src/NetworkTests.cpp
     src/CSimUdpBlaster.h
     src/CSimUdpBlaster.cpp
     src/CUdpBlaster.h
     src/CUdpBlaster.cpp
+    src/example-app/NetworkTests.h
+    src/example-app/NetworkTests.cpp
+    src/example-app/CTestContext.h
+    src/example-app/CTestContext.cpp
+    src/example-app/CSimHFSOEndpoint.h
+    src/example-app/CSimHFSOEndpoint.cpp
 )
 
 add_executable(example-app

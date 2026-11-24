@@ -263,11 +263,11 @@ namespace funscrew::HFSO
 
 
   // ============================================================================================================
+  // TODO: Move to example-app + update namespace stuff...
   class CSimHFSOClient : public CHFSOClient {
 
   public:
     CSimHFSOClient(CClientOptions& options_, IUdpBlaster* udp_, int rngSeed);
-
     inline uint8_t GetPlayerCount() { return _PlayerCount; }
   };
 
