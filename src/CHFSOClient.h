@@ -20,11 +20,6 @@ constexpr int MAX_MAX_PLAYERS = 2;
 
 typedef uint16_t milliseconds;
 
-
-//using thunk = CThunk<CHFSOClient, void, void*, CStateChangedArgs&>;
-//auto fn = thunk::Bind(this, &CHFSOClient::OnEndpointStateChange);
-//endpoint.OnStateChanged.Add(fn);
-
 namespace funscrew::HFSO
 {
   constexpr int DEFAULT_CONNECT_TIMEOUT = 5000;
@@ -174,9 +169,9 @@ namespace funscrew::HFSO
     /// Returns the local player endpoint.
     /// Throws an exception if it doesn't yet exist.
     /// </summary>
-    CHFSOEndpoint& GetLocalEndpoint();
+    CHFSOEndpoint* GetLocalEndpoint();
 
-    void AddPlayer(CPlayer& player);
+    void AddPlayer(CHFSOEndpoint* endpoint);
 
     /// <summary>
     /// Begin activity on the client.  Connections will be started, etc.
@@ -240,7 +235,7 @@ namespace funscrew::HFSO
     EClientState _State = EClientState::Init;
 
     uint8_t _PlayerCount = 0;
-    CHFSOEndpoint __AllPlayers[MAX_MAX_PLAYERS];
+    CHFSOEndpoint* __AllPlayers[MAX_MAX_PLAYERS];
 
     std::mt19937 _RNG;
 

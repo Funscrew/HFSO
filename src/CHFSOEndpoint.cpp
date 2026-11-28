@@ -178,7 +178,7 @@ namespace funscrew::HFSO {
 
 
   // -------------------------------------------------------------------------------------------------------------
-  void CHFSOEndpoint::Init(CPlayer& data_, CHFSOClient* parent_, IUdpBlaster* udp_) {
+  CHFSOEndpoint::CHFSOEndpoint(CPlayer& data_, CHFSOClient* parent_, IUdpBlaster* udp_) {
     if (_State != EEndpointState::Available) {
       throw std::runtime_error("Can't initialize an endpoint that isn't available!");
     }
@@ -353,12 +353,10 @@ namespace funscrew::HFSO {
       // somebody tried to shut down the client too early!
       throw std::runtime_error("Can't complete an endpoint that isn't disconnected!");
     }
-
-    _PlayerData = {};
-    _State = EEndpointState::Available;
-    _ConnectData = {};
-
-    ClearSendQueue();
+    //_PlayerData = {};
+    //_State = EEndpointState::Available;
+    //_ConnectData = {};
+    //ClearSendQueue();
   }
 
   // -------------------------------------------------------------------------------------------------------------

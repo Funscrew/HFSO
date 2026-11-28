@@ -3,6 +3,7 @@
 
 #include "drewCo.Logging.hpp"
 #include "CHFSOClient.h"
+#include "CSimHFSOEndpoint.h"
 
 using namespace drewCo::Logging;
 using namespace funscrew::HFSO;
@@ -79,8 +80,8 @@ namespace HFSO::Tests
     // Client 1 does a manual disconnect.  Its remote should also disconnect:
     auto c1 = context.Client1;
     auto c2 = context.Client2;
-    auto r1 = c1->GetRemote();
-    auto r2 = c2->GetRemote();
+    auto r1 = (CSimHFSOEndpoint*)c1->GetRemote();
+    auto r2 = (CSimHFSOEndpoint*)c2->GetRemote();
 
     r1->Disconnect(EDisconnectReason::Normal);
 
@@ -89,7 +90,7 @@ namespace HFSO::Tests
 
     // Let's have a way where we can run until a certain event / whatever happens.....
     // This tells us how much time passed to get here:
-    int elapsed = context.RunUntilMessage(EMsgType::Disconnect, r1, 500);
+    int elapsed = context.RunUntilMessage(r1, EMsgDir::Send, EMsgType::Disconnect, 500);
 
     // By running up until some particular message / event we can then inject 'cancel' signals.
     // This kind of function will make it so that we will not send the disconnect ACK, ONE time.
@@ -268,25 +269,31 @@ namespace HFSO::Tests
 
     // Now add the players:
     {
-      CPlayer local = setupOps.P1;
-      local.IsLocal = true;
+      CPlayer lp = setupOps.P1;
+      lp.IsLocal = true;
 
-      CPlayer remote = setupOps.P2;
-      remote.IsLocal = false;
+      CPlayer rp = setupOps.P2;
+      rp.IsLocal = false;
 
+
+      auto local = new CSimHFSOEndpoint(lp, context.Client1, context.Blaster1);
+      auto remote = new CSimHFSOEndpoint(rp, context.Client1, context.Blaster1);
       context.Client1->AddPlayer(local);
       context.Client1->AddPlayer(remote);
     }
 
     {
-      CPlayer local = setupOps.P2;
-      local.IsLocal = true;
+      CPlayer lp = setupOps.P2;
+      lp.IsLocal = true;
 
-      CPlayer remote = setupOps.P1;
-      remote.IsLocal = false;
+      CPlayer rp = setupOps.P1;
+      rp.IsLocal = false;
+
+      auto local = new CSimHFSOEndpoint(lp, context.Client2, context.Blaster2);
+      auto remote = new CSimHFSOEndpoint(rp, context.Client2, context.Blaster2);
+
       context.Client2->AddPlayer(local);
       context.Client2->AddPlayer(remote);
-
     }
 
 

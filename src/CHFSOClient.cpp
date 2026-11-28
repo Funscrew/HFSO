@@ -40,25 +40,28 @@ CHFSOClient::CHFSOClient(CClientOptions& options_, IUdpBlaster* udp_, int rngSee
     std::random_device rd;
     _RNG.seed(rd());
   }
+
+  memset(__AllPlayers, 0, sizeof(CHFSOEndpoint*) * MAX_MAX_PLAYERS);
 }
 
 
 // ------------------------------------------------------------------------------------------------
-CHFSOClient::~CHFSOClient() {}
+CHFSOClient::~CHFSOClient() {
+  for (size_t i = 0; i < MAX_MAX_PLAYERS; i++)
+  {
+    delete __AllPlayers[i];
+    __AllPlayers[i] = nullptr;
+  }
+}
 
 
 // ------------------------------------------------------------------------------------------------
 void CHFSOClient::OnEndpointStateChange(void* sender, CEndpointStateChangedArgs& args) {
   printf("Yo!  I am a handler for an event!\n");
 }
-//
-//// ------------------------------------------------------------------------------------------------
-//CEndpointEvent::CEndpointEvent(EEventType type_) {
-//  Type = type_;
-//}
 
 // ------------------------------------------------------------------------------------------------
-void CHFSOClient::AddPlayer(CPlayer& player)
+void CHFSOClient::AddPlayer(CHFSOEndpoint* endpoint)
 {
   bool stateOK = _State == EClientState::Init ||
     _State == EClientState::Active ||
@@ -75,41 +78,17 @@ void CHFSOClient::AddPlayer(CPlayer& player)
   int availableIndex = -1;
   for (size_t i = 0; i < _Options.MaxPlayers; i++)
   {
-    auto& p = __AllPlayers[i];
-    if (p.State() != EEndpointState::Available)
-    {
-      if (player.PlayerIndex == p.PlayerData()->PlayerIndex) {
-        throw std::runtime_error("Player index is already in use!");
-      }
+    if (__AllPlayers[i] == nullptr) { 
+      availableIndex = i;
+      break;
     }
-    else {
-      if (availableIndex == -1) { availableIndex = i; }
-    }
-
   }
 
   // TODO: Some better way to do assert like stuff w/ messages..... like the one we had in BigBlock?
   assert(availableIndex != -1);
 
-  auto& endpoint = __AllPlayers[availableIndex];
-  endpoint.Init(player, this, this->_Udp);
-
-  //// Hook the event handlers....
-  //// NOTE: We want to keep that thunk instance somewhere....
-  //using thunk = CThunk<CHFSOClient, void, void*, CStateChangedArgs&>;
-  //auto fn = thunk::Bind(this, &CHFSOClient::OnEndpointStateChange);
-  //endpoint.OnStateChanged.Add(fn);
+  __AllPlayers[availableIndex] = endpoint;
   ++_PlayerCount;
-
-  //// I'm thinking that the best way is to do 'BeginConnect' when we are adding the remote player?
-  //// What about 3+ player games tho?  I don't really want to get too deep in the weeds, but I don't
-  //// want to box us out?  fuck it, we are 'starting' when we added the local player, and we only 
-  //// try to connect after we are hooking up the remote player.
-  //if (_State == EClientState::Active || _State == EClientState::Starting) {
-  //  // TODO: Start the connection process....
-  //  endpoint.BeginConnect();
-  //}
-
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -118,8 +97,8 @@ CHFSOEndpoint* CHFSOClient::GetPlayer(uint8_t playerIndex)
   for (size_t i = 0; i < _PlayerCount; i++)
   {
     auto& ep = __AllPlayers[i];
-    if (ep.PlayerData()->PlayerIndex == playerIndex) {
-      return &ep;
+    if (ep->PlayerData()->PlayerIndex == playerIndex) {
+      return ep;
     }
   }
   return nullptr;
@@ -130,7 +109,7 @@ CHFSOEndpoint* CHFSOClient::GetRemote() {
   for (size_t i = 0; i < _PlayerCount; i++)
   {
     auto& ep = __AllPlayers[i];
-    if (ep.IsRemotePlayer()) { return &ep; }
+    if (ep->IsRemotePlayer()) { return ep; }
   }
   return nullptr;
 }
@@ -140,7 +119,7 @@ CHFSOEndpoint* CHFSOClient::GetLocal() {
   for (size_t i = 0; i < _PlayerCount; i++)
   {
     auto& ep = __AllPlayers[i];
-    if (ep.IsLocalPlayer()) { return &ep; }
+    if (ep->IsLocalPlayer()) { return ep; }
   }
   return nullptr;
 }
@@ -161,7 +140,7 @@ void CHFSOClient::Start()
 
   for (size_t i = 0; i < _PlayerCount; i++)
   {
-    __AllPlayers[i].BeginConnect();
+    __AllPlayers[i]->BeginConnect();
   }
 
   SetState(EClientState::Starting);
@@ -199,7 +178,7 @@ void CHFSOClient::Idle() {
 
       for (size_t i = 0; i < MAX_MAX_PLAYERS; i++)
       {
-        __AllPlayers[i].OnMessage(msg, msgSize, from);
+        __AllPlayers[i]->OnMessage(msg, msgSize, from);
       }
     }
     else {
@@ -210,27 +189,14 @@ void CHFSOClient::Idle() {
   // Process all endpoints now.
   for (size_t i = 0; i < MAX_MAX_PLAYERS; i++)
   {
-    __AllPlayers[i].Update();
+    __AllPlayers[i]->Update();
   }
 
 
   // Handle protocol level events.
   HandleEvents();
 
-  //// Other things to do on idle...
-  //switch(_State) { 
-  //  case EClient
-  //default:
-  //// No extra handling required.
-  //break;
-  //}
-
   _Udp->UpdateStats();
-
-  // Log.Info
-  // TODO: Get the logging into place....
-  // Send data out!
-  // Receive data from network + process messages.
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -301,7 +267,11 @@ void CHFSOClient::End()
   // Disconnect all endpoints + clear them up.
   for (size_t i = 0; i < _PlayerCount; i++)
   {
-    __AllPlayers[i].Complete();
+    auto p = __AllPlayers[i];
+    p->Complete();
+    delete p;
+
+    __AllPlayers[i] = nullptr;
   }
   SetState(EClientState::Complete);
 }
@@ -409,8 +379,8 @@ int funscrew::HFSO::CHFSOClient::GetSyncMetadata(CHFSOEndpoint* forEndpoint, uin
 
   CSyncMetadataSerializer mw(data, maxDataSize, false);
 
-  CHFSOEndpoint& local = GetLocalEndpoint();
-  auto& name = local.PlayerData()->Name;
+  CHFSOEndpoint* local = GetLocalEndpoint();
+  auto& name = local->PlayerData()->Name;
 
   constexpr uint8_t NAME_DATA_CODE = 1;
   mw.WriteData(NAME_DATA_CODE, (uint8_t*)name.data(), name.size());
@@ -465,10 +435,10 @@ bool funscrew::HFSO::CHFSOClient::HandleSyncMetadata(CHFSOEndpoint* forEndpoint,
 }
 
 // ------------------------------------------------------------------------------------------------
-CHFSOEndpoint& funscrew::HFSO::CHFSOClient::GetLocalEndpoint() {
+CHFSOEndpoint* funscrew::HFSO::CHFSOClient::GetLocalEndpoint() {
   for (int i = 0; i < _PlayerCount; i++) {
     auto& ap = __AllPlayers[i];
-    if (ap.PlayerData()->IsLocal) {
+    if (ap->PlayerData()->IsLocal) {
       return ap;
     }
   }
@@ -483,18 +453,12 @@ CSimHFSOClient::CSimHFSOClient(CClientOptions& ops_, IUdpBlaster* udp_, int rngS
 
 
 
-
-
-
-
-
 // ------------------------------------------------------------------------------------------------------------------------
 void funscrew::HFSO::CreateLocalPlayer(const char* name, uint16_t playerIndex, CPlayer* __target)
 {
   __target->IsLocal = true;
   __target->Name = name;
   __target->PlayerIndex = playerIndex;
-  // __target->Magic = GetMagic();
 }
 
 // ------------------------------------------------------------------------------------------------------------------------
@@ -503,5 +467,4 @@ void funscrew::HFSO::CreateRemotePlayer(const char* name, uint16_t playerIndex, 
   __target->PlayerIndex = playerIndex;
   __target->IsLocal = false;
   __target->Name = name;
-  // __target->RemoteAddr = CreateAddr(ip, port);
 }

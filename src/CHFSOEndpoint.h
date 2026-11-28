@@ -159,6 +159,8 @@ namespace funscrew::HFSO
 
   public:
 
+    CHFSOEndpoint(CPlayer& data_, CHFSOClient* parent_, IUdpBlaster* udp_);
+
     // Events ====
     CEvent<void*, CEndpointStateChangedArgs> OnStateChanged;
 
@@ -171,7 +173,6 @@ namespace funscrew::HFSO
     inline bool IsRemotePlayer() const { return !IsLocalPlayer(); }
 
     // Functions ===
-    void Init(CPlayer& data_, CHFSOClient* parent_, IUdpBlaster* udp_);
 
     virtual void OnMessage(const CMsg* msg, size_t msgSize, const sockaddr_in& from);
 

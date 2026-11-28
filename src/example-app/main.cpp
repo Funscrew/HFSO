@@ -196,7 +196,8 @@ int RunClient(ICommand* cmd) {
   {
     CPlayer p;
     CreateLocalPlayer("Bob", 0, &p);
-    client.AddPlayer(p);
+    auto local = new CHFSOEndpoint(p, &client, _Blaster);
+    client.AddPlayer(local);
     Log.Info("A player was added!");
   }
 
@@ -208,7 +209,8 @@ int RunClient(ICommand* cmd) {
 
     CPlayer r;
     CreateRemotePlayer("Dave", 1, host, port, &r);
-    client.AddPlayer(r);
+    auto remote = new CHFSOEndpoint(r, &client, _Blaster);
+    client.AddPlayer(remote);
 
     Log.Info("A remote player was added!");
   }

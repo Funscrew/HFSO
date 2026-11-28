@@ -42,6 +42,13 @@ namespace HFSO::Tests
   };
 
   // ====================================================================================================================================
+  enum class EMsgDir : uint8_t {
+    Invalid = 0,
+    Send,
+    Receive
+  };
+
+  // ====================================================================================================================================
   struct CTestContext {
     ~CTestContext();
 
@@ -86,7 +93,7 @@ namespace HFSO::Tests
     /// <returns>
     /// The number of milliseconds that have actually passed.
     /// </returns>
-    int RunUntilMessage(EMsgType msgType, CSimHFSOEndpoint* target, int maxTime);
+    int RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime);
 
     /// <summary>
     /// The next message of given type on given endpoint will be deliberately stuffed.

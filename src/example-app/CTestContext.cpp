@@ -1,4 +1,5 @@
 #include "CTestContext.h"
+#include "CSimHFSOEndpoint.h";
 
 using namespace HFSO::Tests;
 
@@ -89,12 +90,38 @@ bool CTestContext::RunFrame(CHFSOClient* client)
 }
 
 // ----------------------------------------------------------------------------------------------------------------
-int CTestContext::RunUntilMessage(EMsgType msgType, CSimHFSOEndpoint* target, int maxTime)
+int CTestContext::RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime)
 {
+  int res = Clock1->GetTime();
 
   // We need to have some kind of listener on that endpoint....
+  for (size_t i = 0; i < maxTime; i++)
+  {
+    RunStep(TIME_INTERVAL, nullptr);
+    ++res;
 
-  throw std::runtime_error("finish me!");
+    bool gotMessage = false;
+    switch(dir) { 
+    case EMsgDir::Send:
+    {
+      gotMessage = (EMsgType)target->LastSentMessage.Header.Type == msgType;
+    }
+    break;
+    case EMsgDir::Receive:
+    {
+      gotMessage = (EMsgType)target->LastReceivedMessage.Header.Type == msgType;
+    }
+    break;
+    default:
+      throw std::runtime_error("Invalid message direction!");
+    }
+
+    if (gotMessage) { 
+      return res;
+    }
+  }
+  
+  throw std::runtime_error("Max time elapsed before expected signal was detected!");
 }
 
 // ----------------------------------------------------------------------------------------------------------------
