@@ -16,6 +16,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(HFSO_SOURCES
+    src/CEventDriver.h
     src/CHFSOClient.h
     src/CHFSOClient.cpp
     src/IClockSource.hpp
@@ -23,6 +24,8 @@ set(HFSO_SOURCES
     src/CHFSOEndpoint.h
     src/CHFSOEndpoint.cpp
     src/CMsg.h
+    src/CThunk.h
+    src/CUdpBlaster.cpp
     src/EZQ.hpp
 )
 
@@ -51,6 +54,7 @@ set (EXAMPLE_SOURCES
     src/CSimUdpBlaster.cpp
     src/CUdpBlaster.h
     src/CUdpBlaster.cpp
+    src/CTestEndpoint.h
     src/example-app/NetworkTests.h
     src/example-app/NetworkTests.cpp
     src/example-app/CTestContext.h

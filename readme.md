@@ -23,6 +23,25 @@ TBD
 cmake -S . -B build/linux
 ```
 
+### macOS
+
+Native builds are currently blocked because `src/Platform.h` only supports Windows and Linux. The commands below are for use once macOS support is added.
+
+You’ll need the Xcode Command Line Tools or full Xcode, plus CMake 4.2 or newer. If either is missing, run the applicable command in Terminal. The CMake install command assumes you have Homebrew. [Apple’s Command Line Tools guide](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools) · [Homebrew’s CMake formula](https://formulae.brew.sh/formula/cmake)
+
+```sh
+xcode-select --install
+brew install cmake
+```
+
+From the repository root, build the static library, shared library, and example app, then run the example.
+
+```sh
+cmake -S . -B build/macos -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/macos --parallel
+./build/macos/example-app
+```
+
 --------------------  
 NOTE:  
 https://mermaid.ai/open-source/syntax/flowchart.html
