@@ -353,10 +353,10 @@ namespace funscrew::HFSO {
       // somebody tried to shut down the client too early!
       throw std::runtime_error("Can't complete an endpoint that isn't disconnected!");
     }
-    //_PlayerData = {};
-    //_State = EEndpointState::Available;
-    //_ConnectData = {};
-    //ClearSendQueue();
+    _State = EEndpointState::Available;
+    _PlayerData = {};
+    _ConnectData = {};
+    ClearSendQueue();
   }
 
   // -------------------------------------------------------------------------------------------------------------

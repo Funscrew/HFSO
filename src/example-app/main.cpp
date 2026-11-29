@@ -19,6 +19,8 @@ using namespace drewCo::Logging;
 using namespace drewCo::CLI;
 using namespace HFSO::Tests;
 
+// using Log = drewCo::Logging::Log;
+
 std::atomic<bool> _IsLoopRunning = true;
 
 CHFSOClient* _Client = nullptr;
@@ -27,7 +29,7 @@ IClockSource* _Clock = nullptr;
 
 const size_t MAX_HOST = 128;
 
-CLogMgr Log;
+// CLogMgr Log;
 
 
 #ifndef DEL

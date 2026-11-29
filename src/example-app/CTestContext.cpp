@@ -92,7 +92,7 @@ bool CTestContext::RunFrame(CHFSOClient* client)
 // ----------------------------------------------------------------------------------------------------------------
 int CTestContext::RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime)
 {
-  int res = Clock1->GetTime();
+  int res = 0;
 
   // We need to have some kind of listener on that endpoint....
   for (size_t i = 0; i < maxTime; i++)
@@ -125,9 +125,10 @@ int CTestContext::RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgTyp
 }
 
 // ----------------------------------------------------------------------------------------------------------------
-void CTestContext::CancelNextMsg(EMsgType msgType, CSimHFSOEndpoint* target, int nTimes)
+void CTestContext::CancelNextMsg(CSimHFSOEndpoint* target, EMsgType msgType, int nTimes)
 {
-  throw std::runtime_error("finish me!");
+  target->SetReceiveMsgCancel(msgType, nTimes);
+  // throw std::runtime_error("finish me!");
 }
 
 // ----------------------------------------------------------------------------------------------------------------

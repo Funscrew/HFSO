@@ -96,12 +96,12 @@ namespace HFSO::Tests
     int RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime);
 
     /// <summary>
-    /// The next message of given type on given endpoint will be deliberately stuffed.
+    /// The next message of given type on given endpoint will be deliberately stuffed on receive.
     /// This is used to simulate dropped packets.
     /// The message will be stuffed nTimes!
     /// </summary>
     /// <param name="nTimes">The number of times to stuff the message.  Set to -1 to stuff an unlimited number of times.</param>
-    void CancelNextMsg(EMsgType msgType, CSimHFSOEndpoint* target, int nTimes);
+    void CancelNextMsg(CSimHFSOEndpoint* target, EMsgType msgType, int nTimes);
   };
 
   //void InitTests();

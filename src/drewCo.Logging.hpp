@@ -59,10 +59,7 @@ namespace drewCo::Logging
             {
                 return;
             }
-            printf("%s", msg.data());
-
-            // Always include the newline....
-            printf("\n");
+            printf("%s\n", msg.data());
         }
 
         // -----------------------------------------------------------------------------------
@@ -143,6 +140,9 @@ namespace drewCo::Logging
         }
     };
 
+
+    // Global instance!
+    inline CLogMgr Log;
 }
 
 #endif

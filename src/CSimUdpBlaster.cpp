@@ -4,7 +4,7 @@
 #include <climits>
 #include <cstring>
 
-extern drewCo::Logging::CLogMgr Log;
+using namespace drewCo::Logging;
 
 // --------------------------------------------------------------------------------
 CSimMsg::CSimMsg(sockaddr_in& from, sockaddr_in* to, const uint8_t* data, size_t size)

@@ -12,8 +12,6 @@ class CSimUdpBlaster;
 
 using namespace funscrew::HFSO;
 
-extern drewCo::Logging::CLogMgr Log;
-
 class CSimNetwork;
 
 

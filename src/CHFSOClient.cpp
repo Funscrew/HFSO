@@ -49,8 +49,11 @@ CHFSOClient::CHFSOClient(CClientOptions& options_, IUdpBlaster* udp_, int rngSee
 CHFSOClient::~CHFSOClient() {
   for (size_t i = 0; i < MAX_MAX_PLAYERS; i++)
   {
-    delete __AllPlayers[i];
-    __AllPlayers[i] = nullptr;
+    if (__AllPlayers[i])
+    {
+      delete __AllPlayers[i];
+      __AllPlayers[i] = nullptr;
+    }
   }
 }
 
@@ -78,8 +81,15 @@ void CHFSOClient::AddPlayer(CHFSOEndpoint* endpoint)
   int availableIndex = -1;
   for (size_t i = 0; i < _Options.MaxPlayers; i++)
   {
-    if (__AllPlayers[i] == nullptr) { 
+    auto p = __AllPlayers[i];
+    if (p == nullptr) {
       availableIndex = i;
+      break;
+    }
+    else if (p->State() == EEndpointState::Available)
+    {
+      availableIndex = i;
+      delete p;
       break;
     }
   }
@@ -178,7 +188,10 @@ void CHFSOClient::Idle() {
 
       for (size_t i = 0; i < MAX_MAX_PLAYERS; i++)
       {
-        __AllPlayers[i]->OnMessage(msg, msgSize, from);
+        auto p = __AllPlayers[i];
+        if (p) {
+          __AllPlayers[i]->OnMessage(msg, msgSize, from);
+        }
       }
     }
     else {
@@ -189,7 +202,10 @@ void CHFSOClient::Idle() {
   // Process all endpoints now.
   for (size_t i = 0; i < MAX_MAX_PLAYERS; i++)
   {
-    __AllPlayers[i]->Update();
+    auto p = __AllPlayers[i];
+    if (p) {
+      p->Update();
+    }
   }
 
 
@@ -269,9 +285,8 @@ void CHFSOClient::End()
   {
     auto p = __AllPlayers[i];
     p->Complete();
-    delete p;
-
-    __AllPlayers[i] = nullptr;
+    // delete p;
+    // __AllPlayers[i] = nullptr;
   }
   SetState(EClientState::Complete);
 }

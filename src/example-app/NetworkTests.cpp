@@ -85,24 +85,13 @@ namespace HFSO::Tests
 
     r1->Disconnect(EDisconnectReason::Normal);
 
-    // This should be more than enough time to process messages....
-    // context.RunGame(500);
-
-    // Let's have a way where we can run until a certain event / whatever happens.....
-    // This tells us how much time passed to get here:
-    int elapsed = context.RunUntilMessage(r1, EMsgDir::Send, EMsgType::Disconnect, 500);
-
-    // By running up until some particular message / event we can then inject 'cancel' signals.
-    // This kind of function will make it so that we will not send the disconnect ACK, ONE time.
-    context.CancelNextMsg(EMsgType::DisconnectAck, r1, 1);
+    // Now we will run for some amount of time...
+    context.RunGame(1000);
 
     // A couple of ways to measure / record the signals...
     // 1. Let's have a test endpint / client that will record the messages, and when they were received. (like time + message content).
     // If we did that, then we can say for sure when stuff was sent / received.  We could even come up with a way to graph
     // it for visual confirmation / debugging.....
-
-
-
 
     AssertEqual(EEndpointState::Available, r1->State());
     AssertEqual(EEndpointState::Available, r2->State());
@@ -110,12 +99,6 @@ namespace HFSO::Tests
     AssertEqual(EClientState::Complete, c1->State());
     AssertEqual(EClientState::Complete, c2->State());
 
-    // Get the messages sent between the clients to make sure that everyone is getting the signals we expect.
-    // AssertFail("Complete this test please!");
-
-    // Here we need some kind of way to see when messages are sent / processed...  Very handy for test code + overall system design....
-    // Like if we wanted to make some other kind of endpoint (not just rollback) then we go ahead and have it have ways to 'plug in' to
-    // the message handling....?
   }
 
   // ----------------------------------------------------------------------------------------------------------------
