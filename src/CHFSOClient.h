@@ -158,6 +158,8 @@ namespace funscrew::HFSO
     inline uint64_t SessionId() const { return _Options.SessionId; }
     inline IUdpBlaster* UDP() const { return _Udp; }
 
+    inline int Now() const { return _Udp->Clock()->GetTime(); }
+
     inline int PlayerCount() const { return _PlayerCount; }
     CHFSOEndpoint* GetPlayer(uint8_t playerIndex);
     CHFSOEndpoint* GetRemote();

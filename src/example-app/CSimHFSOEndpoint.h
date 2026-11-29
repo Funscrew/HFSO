@@ -11,8 +11,25 @@
 
 using namespace funscrew::HFSO;
 
+// struct CLoggedMsg;
+
+constexpr uint16_t QUEUE_SIZE = 2048;
+
+/// <summary>
+/// Keep logged messages for this amount of time....
+/// </summary>
+constexpr int MAX_QUEUE_TIME = 2000;
+
 namespace HFSO::Tests
 {
+  // ==================================================================================================
+  struct CMsgHistory
+  {
+    int Time;
+    CMsg Msg;
+  };
+
+  // ==================================================================================================
   class CSimHFSOEndpoint : public CHFSOEndpoint
   {
   public:
@@ -26,6 +43,10 @@ namespace HFSO::Tests
 
     void SetReceiveMsgCancel(EMsgType type, int nTimes);
 
+
+    CMsgHistory& GetSentMessage(EMsgType type);
+    CMsgHistory& GetReceivedMessage(EMsgType type);
+
   protected:
     virtual void SendMsg(CMsg* msg) override;
 
@@ -35,7 +56,22 @@ namespace HFSO::Tests
     /// Messages + counts that we will stuff on receive.
     /// </summary>
     std::map<EMsgType, int> _ToCancel;
+
+    /// <summary>
+    /// The time that the last message was received.
+    /// </summary>
+    int LastSendTime= 0;
+    int LastReceiveTime = 0;
+
+
+    EZQ<CMsgHistory, QUEUE_SIZE> SentMessages;
+    EZQ<CMsgHistory, QUEUE_SIZE> ReceivedMessages;
+    EZQ<CMsgHistory, QUEUE_SIZE> CancelledMessages;
+
+    void AddMessageToHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, CMsg& msg);
+    CMsgHistory& FindInHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, EMsgType type, int afterTime);
   };
+
 }
 
 #endif

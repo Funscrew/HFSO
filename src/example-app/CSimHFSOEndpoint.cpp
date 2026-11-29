@@ -28,6 +28,36 @@ void CSimHFSOEndpoint::SetReceiveMsgCancel(EMsgType type, int nTimes)
 }
 
 // ----------------------------------------------------------------------------------------------------------------
+CMsgHistory& CSimHFSOEndpoint::GetSentMessage(EMsgType type)
+{
+  CMsgHistory& res = FindInHistory(SentMessages, type, -1);
+  return res;
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+CMsgHistory& CSimHFSOEndpoint::GetReceivedMessage(EMsgType type)
+{
+  CMsgHistory& res = FindInHistory(ReceivedMessages, type, -1);
+  return res;
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+CMsgHistory& CSimHFSOEndpoint::FindInHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, EMsgType type, int afterTime)
+{
+  size_t size = queue.Count();
+  for (size_t i = 0; i < size; i++)
+  {
+    CMsgHistory& e = queue.Peek(i);
+    if (e.Msg.Header.Type == (uint8_t)type) {
+      return e;
+    }
+  }
+
+  throw std::runtime_error("Could not find a message with that type!");
+}
+
+
+// ----------------------------------------------------------------------------------------------------------------
 void CSimHFSOEndpoint::OnMessage(const CMsg* msg, size_t msgSize, const sockaddr_in& from)
 {
   // Check for message cancel:
@@ -48,12 +78,15 @@ void CSimHFSOEndpoint::OnMessage(const CMsg* msg, size_t msgSize, const sockaddr
   }
 
   if (!cancel) {
-    CHFSOEndpoint::OnMessage(msg, msgSize, from);
     LastReceivedMessage = *msg;
+    AddMessageToHistory(ReceivedMessages, LastReceivedMessage);
+
+    CHFSOEndpoint::OnMessage(msg, msgSize, from);
   }
-  else { 
+  else {
     // TODO: Log this for debugging purposes.
     LastCancelledMessage = *msg;
+    AddMessageToHistory(CancelledMessages, LastCancelledMessage);
   }
 
 }
@@ -63,8 +96,30 @@ void CSimHFSOEndpoint::SendMsg(CMsg* msg)
 {
   // This is where we will log something.....
   LastSentMessage = *msg;
-  CHFSOEndpoint::SendMsg(msg);
+  AddMessageToHistory(SentMessages, LastSentMessage);
 
-  // throw std::runtime_error("complete me!");
+  CHFSOEndpoint::SendMsg(msg);
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+void CSimHFSOEndpoint::AddMessageToHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, CMsg& msg)
+{
+  int now = Now();
+  int threshold = now - MAX_QUEUE_TIME;
+
+  while (queue.Count() > 0) {
+    auto f = queue.First();
+    if (f.Time <= threshold) {
+      queue.Pop();
+    }
+    else {
+      break;
+    }
+  }
+
+  CMsgHistory m;
+  m.Msg = msg;
+  m.Time = now;
+  queue.Push(m);
 }
 

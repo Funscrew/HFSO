@@ -56,6 +56,18 @@ public:
     return _Items[(End + Capacity - 1) % Capacity];
   }
 
+  /// <summary>
+  /// Inspect the entry at the given index.
+  /// This will crash if index is out of range!
+  /// </summary>
+  T& Peek(size_t atIndex) { 
+    if (atIndex >= _Count) { throw std::runtime_error("Invalid index!"); }
+
+    size_t useIndex = (Start + atIndex) % _Count;
+    return _Items[useIndex];
+  }
+
+
   // -------------------------------------------------------------------------------------------------------------
   bool Empty() { 
     return _Count == 0;

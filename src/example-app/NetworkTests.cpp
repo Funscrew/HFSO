@@ -83,10 +83,22 @@ namespace HFSO::Tests
     auto r1 = (CSimHFSOEndpoint*)c1->GetRemote();
     auto r2 = (CSimHFSOEndpoint*)c2->GetRemote();
 
+    auto disconnectTime = context.Client1->Now();
     r1->Disconnect(EDisconnectReason::Normal);
 
     // Now we will run for some amount of time...
     context.RunGame(1000);
+
+    CMsgHistory& dSend = r1->GetSentMessage(EMsgType::Disconnect);
+    CMsgHistory& dAck = r1->GetReceivedMessage(EMsgType::DisconnectAck);
+
+    // Show that the disconnect ack was in fact sent!
+    CMsgHistory& ackSend = r2->GetSentMessage(EMsgType::DisconnectAck);
+
+    // Show that we sent the disconnect message, and that it was sent at a certain time....
+    AssertTrue(dSend.Time >= disconnectTime);
+    AssertTrue(dSend.Time < dAck.Time);
+    AssertTrue(ackSend.Time < dAck.Time);
 
     // A couple of ways to measure / record the signals...
     // 1. Let's have a test endpint / client that will record the messages, and when they were received. (like time + message content).
