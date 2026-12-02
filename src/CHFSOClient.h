@@ -23,7 +23,7 @@ typedef uint16_t milliseconds;
 namespace funscrew::HFSO
 {
   constexpr int DEFAULT_CONNECT_TIMEOUT = 5000;
-  constexpr int DEFAULT_DISCONNECT_TIMEOUT = 2000;
+  constexpr int DEFAULT_DISCONNECT_TIMEOUT = 1000;
   constexpr int DEFAULT_IDLE_TIMEOUT = 5000;
   constexpr int DEFAULT_QUALITY_REPORT_INTERVAL = 1000;
   constexpr int DEFAULT_KEEPALIVE_INTERVAL = 500;

@@ -57,6 +57,7 @@ set (EXAMPLE_SOURCES
     src/CTestEndpoint.h
     src/example-app/NetworkTests.h
     src/example-app/NetworkTests.cpp
+    src/example-app/Check.hpp
     src/example-app/CTestContext.h
     src/example-app/CTestContext.cpp
     src/example-app/CSimHFSOEndpoint.h

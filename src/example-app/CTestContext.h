@@ -76,6 +76,12 @@ namespace HFSO::Tests
 
 
     // --------------------------------------------------------------------------------------------------------------------------
+    /// <summary>
+    /// Makes sure that all endpoints + clients are correctly disconnected.
+    /// </summary>
+    void CheckDisconnectIsOK();
+
+    // --------------------------------------------------------------------------------------------------------------------------
     /// <param name="setInputs">Callback for each frame and player so their inputs for the frame can be set.  Args are: input data, player index, currentTime</param>
     void RunGame(int totalTime, std::function<void(uint8_t*, int, int)>* setInputs);
     void RunGame(int totalTime) { RunGame(totalTime, nullptr); }

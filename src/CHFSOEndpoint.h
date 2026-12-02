@@ -114,6 +114,12 @@ namespace funscrew::HFSO
 
     int DisconnectStart = 0;
     int LastDisconnectMsg = 0;
+
+    /// <summary>
+    /// If we are disconnecting from a remote, then we send ack message at a certain interval, for a certain
+    /// amount of time.
+    /// </summary>
+    bool IsRemoteDisconnect = false;
   };
 
   // ============================================================================================================

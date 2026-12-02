@@ -1,7 +1,9 @@
 #include "CHFSOEndpoint.h"
 #include "CHFSOClient.h"
 #include "CMsg.h"
+#include "drewCo.Logging.hpp"
 
+using namespace drewCo::Logging;
 
 #ifndef ARRAY_SIZE
 #  define ARRAY_SIZE(a)    (sizeof(a) / sizeof((a)[0]))
@@ -90,8 +92,17 @@ namespace funscrew::HFSO {
       if (_State != EEndpointState::Connected) {
         // TODO: Log some kind of warning! --> do we need to do this for other states ?  probably....
       }
-      _ConnectData.DisconnectStart = _UDP->Clock()->GetTime();
-      SendDisconnectMessage();
+      _ConnectData.DisconnectStart = Now();
+
+      if (_ConnectData.IsRemoteDisconnect) {
+        // Remote is disconnecting, so let's send an ACK.
+        // We will also mark the endpoint as disconnected, even if the disconnect ACK never reaches them.
+        SendDisconnectAck();
+      }
+      else {
+        SendDisconnectMessage();
+      }
+
     }
     break;
 
@@ -138,14 +149,9 @@ namespace funscrew::HFSO {
 
   // -------------------------------------------------------------------------------------------------------------
   bool CHFSOEndpoint::OnDisconnect(const CMsg* msg, int msgSize) {
-    // Remote is disconnecting, so let's send an ACK.
-    // We will also mark the endpoint as disconnected, even if the disconnect ACK never reaches them.
-    SendDisconnectAck();
-
-    // Let the remote disconnect that we are going to disconnect too
+    // Let the remote know that we are going to disconnect too.
     // NOTE: This will probably cause problems if the disconnect ACK signal isn't sent out....
     this->Disconnect(EDisconnectReason::RemoteDisconnect);
-
     return true;
   }
 
@@ -252,7 +258,7 @@ namespace funscrew::HFSO {
     // Local / open endpoints don't need to update.
     if (_PlayerData.IsLocal || _State == EEndpointState::Available) { return; }
 
-    auto now = _UDP->Clock()->GetTime();
+    auto now = Now();
 
     switch (_State) {
     case EEndpointState::Connecting:
@@ -296,7 +302,12 @@ namespace funscrew::HFSO {
         auto sinceLast = now - _ConnectData.LastDisconnectMsg;
         if (sinceLast >= _Parent->_Options.ResendInterval)
         {
-          SendDisconnectMessage();
+          if (_ConnectData.IsRemoteDisconnect) {
+            SendDisconnectAck();
+          }
+          else {
+            SendDisconnectMessage();
+          }
         }
       }
     }
@@ -334,12 +345,28 @@ namespace funscrew::HFSO {
 
     // Both of these disconnects are immediate!
     case EDisconnectReason::RemoteDisconnect:
+    {
+      _ConnectData.IsRemoteDisconnect = true;
+      SetState(EEndpointState::Disconnecting);
+    };
+    break;
+
     case EDisconnectReason::IdleTimeout:
     case EDisconnectReason::ConnectTimeout:
     {
       SetState(EEndpointState::Disconnected);
     }
     break;
+
+    case EDisconnectReason::DisconnectTimeout:
+    {
+      if (!_ConnectData.IsRemoteDisconnect) {
+        Log.Warning("Unexpected disconnect timeout was encountered!");
+      }
+      SetState(EEndpointState::Disconnected);
+    }
+    break;
+
     default:
       throw std::runtime_error("The disconnect reason is not supported!");
     }

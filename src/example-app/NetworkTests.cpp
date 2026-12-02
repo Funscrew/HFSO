@@ -1,4 +1,5 @@
 #include "NetworkTests.h"
+#include "Check.hpp"
 #include "CSimUdpBlaster.h"
 
 #include "drewCo.Logging.hpp"
@@ -15,73 +16,6 @@ const int RNG_SEED_2 = 67890;
 namespace HFSO::Tests
 {
   // ----------------------------------------------------------------------------------------------------------------
-  template <typename T>
-  void AssertEqual(T l, T r) {
-    if (l != r) {
-      throw std::runtime_error("Values are not equal!");
-    }
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
-  template <typename T>
-  void AssertNotEqual(T l, T r) {
-    if (l == r) {
-      throw std::runtime_error("Values are equal!");
-    }
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
-  template <typename T>
-  void AssertNotNull(T* instance) {
-    if (instance == nullptr) {
-      throw std::runtime_error("Instance is not null!");
-    }
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
-  template <typename T>
-  void AssertNull(T* instance) {
-    if (instance != nullptr) {
-      throw std::runtime_error("Instance is null!");
-    }
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
-  template <typename T>
-  void AssertGreaterThan(T val1, T val2) { 
-    if (val1 <= val2) { 
-      throw std::runtime_error("val1 is not greater than val2!");
-    }
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
-  template <typename T>
-  void AssertLessThan(T val1, T val2) {
-    if (val1 >= val2) {
-      throw std::runtime_error("val1 is not less than val2!");
-    }
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
-  void AssertTrue(bool value) {
-    if (!value) {
-      throw std::runtime_error("Value is not true!");
-    }
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
-  void AssertFalse(bool value) {
-    if (value) {
-      throw std::runtime_error("Value is not false!");
-    }
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
-  void AssertFail(std::string msg) {
-    throw std::runtime_error(msg.data());
-  }
-
-  // ----------------------------------------------------------------------------------------------------------------
   // NOTE: This must be run before ALL tests.
   void InitTests() {
     //int initOK = Platform::InitSockets();
@@ -90,7 +24,7 @@ namespace HFSO::Tests
 
   // ----------------------------------------------------------------------------------------------------------------
   void ForcedDisconnectWorksIfNoDisconnectOrACKAreReceived() {
-  AssertFail("finish me!");
+    CheckFail("finish me!");
   }
 
   // ----------------------------------------------------------------------------------------------------------------
@@ -104,16 +38,27 @@ namespace HFSO::Tests
     context.StartAll();
     context.RunGame(1000);
 
-    AssertEqual(EClientState::Active, context.Client1->State());
-    AssertEqual(EClientState::Active, context.Client2->State());
+    const auto client1State = context.Client1->State();
+    CheckEqual(EClientState::Active, client1State);
+
+    const auto client2State = context.Client2->State();
+    CheckEqual(EClientState::Active, client2State);
 
     auto r1 = (CSimHFSOEndpoint*)context.Client1->GetRemote();
     auto r2 = (CSimHFSOEndpoint*)context.Client2->GetRemote();
 
     context.CancelNextMsg(r1, EMsgType::DisconnectAck, 1);
-    int elapsed = context.RunUntilMessage(r1, EMsgDir::Receive, EMsgType::DisconnectAck, 1000);
-    AssertNotEqual(-1, elapsed);
 
+    r1->Disconnect(EDisconnectReason::Normal);
+
+    int elapsed = context.RunUntilMessage(r1, EMsgDir::Receive, EMsgType::DisconnectAck, 1000);
+    CheckNotEqual(-1, elapsed);
+
+    // If we got this far, then we got the second disconnect message!
+    // We will just run the sim for a while longer to let the rest of the disconnect stuff clear up.
+    context.RunGame(DEFAULT_DISCONNECT_TIMEOUT * 1.1);
+
+    context.CheckDisconnectIsOK();
   }
 
   // ----------------------------------------------------------------------------------------------------------------
@@ -127,8 +72,11 @@ namespace HFSO::Tests
     context.StartAll();
     context.RunGame(1000);
 
-    AssertEqual(EClientState::Active, context.Client1->State());
-    AssertEqual(EClientState::Active, context.Client2->State());
+    const auto client1State = context.Client1->State();
+    CheckEqual(EClientState::Active, client1State);
+
+    const auto client2State = context.Client2->State();
+    CheckEqual(EClientState::Active, client2State);
 
     auto c1 = context.Client1;
     auto c2 = context.Client2;
@@ -150,10 +98,10 @@ namespace HFSO::Tests
     auto h3 = r2->GetReceivedMessage(EMsgType::Disconnect);
     auto h4 = r2->GetReceivedMessage(EMsgType::Disconnect, h3->Time);
 
-    AssertNotNull(h3);
-    AssertNull(h4);
+    CheckNotNull(h3);
+    CheckNull(h4);
 
-    AssertGreaterThan(h3->Time, h2->Time);
+    CheckGreaterThan(h3->Time, h2->Time);
   }
 
 
@@ -167,8 +115,11 @@ namespace HFSO::Tests
     context.StartAll();
     context.RunGame(1000);
 
-    AssertEqual(EClientState::Active, context.Client1->State());
-    AssertEqual(EClientState::Active, context.Client2->State());
+    const auto client1State = context.Client1->State();
+    CheckEqual(EClientState::Active, client1State);
+
+    const auto client2State = context.Client2->State();
+    CheckEqual(EClientState::Active, client2State);
 
     auto c1 = context.Client1;
     auto c2 = context.Client2;
@@ -180,7 +131,8 @@ namespace HFSO::Tests
     r1->Disconnect(EDisconnectReason::Normal);
 
     // Now we will run for some amount of time...
-    context.RunGame(1000);
+    // This should be enough for everything to disconnect cleanly...
+    context.RunGame(DEFAULT_DISCONNECT_TIMEOUT * 1.1);
 
     auto dSend = r1->GetSentMessage(EMsgType::Disconnect);
     auto dAck = r1->GetReceivedMessage(EMsgType::DisconnectAck);
@@ -189,15 +141,12 @@ namespace HFSO::Tests
     auto ackSend = r2->GetSentMessage(EMsgType::DisconnectAck);
 
     // Show that we sent the disconnect message, and that it was sent at a certain time....
-    AssertTrue(dSend->Time >= disconnectTime);
-    AssertTrue(dSend->Time < dAck->Time);
-    AssertTrue(ackSend->Time < dAck->Time);
+    CheckTrue(dSend->Time >= disconnectTime);
+    CheckTrue(dSend->Time < dAck->Time);
+    CheckTrue(ackSend->Time < dAck->Time);
 
-    AssertEqual(EEndpointState::Available, r1->State());
-    AssertEqual(EEndpointState::Available, r2->State());
 
-    AssertEqual(EClientState::Complete, c1->State());
-    AssertEqual(EClientState::Complete, c2->State());
+    context.CheckDisconnectIsOK();
 
   }
 
@@ -218,12 +167,16 @@ namespace HFSO::Tests
     c1->Start();
     auto local = c1->GetPlayer(0);
     auto remote = c1->GetPlayer(1);
-    AssertTrue(local->IsLocalPlayer());
-    AssertTrue(remote->IsRemotePlayer());
+    const bool isLocalPlayer = local->IsLocalPlayer();
+    CheckTrue(isLocalPlayer);
+
+    const bool isRemotePlayer = remote->IsRemotePlayer();
+    CheckTrue(isRemotePlayer);
 
     context.RunGame(INIT_TIME);
 
-    AssertEqual(EClientState::Starting, c1->State());
+    const auto startingState = c1->State();
+    CheckEqual(EClientState::Starting, startingState);
 
     // Lambda style!
     bool hasActiveState = false;
@@ -243,15 +196,19 @@ namespace HFSO::Tests
     context.RunGame(ops.ClientOptions.ConnectTimeout);
 
     // We should have never transitioned to an active state, but should not be in a complete state.
-    AssertFalse(hasActiveState);
-    AssertTrue(hasCompleteState);
+    CheckFalse(hasActiveState);
+    CheckTrue(hasCompleteState);
 
     // The endpoints should be listed as available!
-    AssertEqual(EEndpointState::Available, local->State());
-    AssertEqual(EEndpointState::Available, remote->State());
+    const auto localState = local->State();
+    CheckEqual(EEndpointState::Available, localState);
+
+    const auto remoteState = remote->State();
+    CheckEqual(EEndpointState::Available, remoteState);
 
     // The client is no longer trying to connect or anything.  We are turned off!
-    AssertEqual(EClientState::Complete, c1->State());
+    const auto finalState = c1->State();
+    CheckEqual(EClientState::Complete, finalState);
   }
 
 
@@ -271,30 +228,32 @@ namespace HFSO::Tests
     // Now we have to make sure that the clients are actually connected.....
     auto c1 = context.Client1;
     EClientState s1 = c1->State();
-    AssertEqual(s1, EClientState::Active);
+    CheckEqual(s1, EClientState::Active);
 
     auto c2 = context.Client2;
     EClientState s2 = c2->State();
-    AssertEqual(s2, EClientState::Active);
+    CheckEqual(s2, EClientState::Active);
 
 
     // Show that the endpoints in the clients are listed as connected:
     auto c1Count = c1->PlayerCount();
-    AssertEqual(2, c1Count);
+    CheckEqual(2, c1Count);
     for (size_t i = 0; i < c1Count; i++)
     {
       auto ep = c1->GetPlayer(i);
-      AssertNotNull(ep);
-      AssertEqual(EEndpointState::Connected, ep->State());
+      CheckNotNull(ep);
+      const auto state = ep->State();
+      CheckEqual(EEndpointState::Connected, state);
     }
 
     auto c2Count = c2->PlayerCount();
-    AssertEqual(2, c2Count);
+    CheckEqual(2, c2Count);
     for (size_t i = 0; i < c1Count; i++)
     {
       auto ep = c2->GetPlayer(i);
-      AssertNotNull(ep);
-      AssertEqual(EEndpointState::Connected, ep->State());
+      CheckNotNull(ep);
+      const auto state = ep->State();
+      CheckEqual(EEndpointState::Connected, state);
     }
   }
 

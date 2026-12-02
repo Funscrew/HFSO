@@ -2,6 +2,8 @@
 #include "CSimHFSOEndpoint.h";
 #include "drewCo.Logging.hpp";
 
+#include "Check.hpp"
+
 using namespace HFSO::Tests;
 using namespace drewCo::Logging;
 
@@ -23,6 +25,7 @@ void  CTestContext::RunGame(int totalTime, std::function<void(uint8_t*, int, int
     RunStep(TIME_INTERVAL, setInputs);
   }
 }
+
 
 // ----------------------------------------------------------------------------------------------------------------
 const int FRAME_INTERVAL = 16;
@@ -135,6 +138,25 @@ void CTestContext::CancelNextMsg(CSimHFSOEndpoint* target, EMsgType msgType, int
 {
   target->SetReceiveMsgCancel(msgType, nTimes);
   // throw std::runtime_error("finish me!");
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+void CTestContext::CheckDisconnectIsOK()
+{
+  auto r1 = Client1->GetRemote();
+  auto r2 = Client2->GetRemote();
+
+  const auto remote1State = r1->State();
+  CheckEqual(EEndpointState::Available, remote1State);
+
+  const auto remote2State = r2->State();
+  CheckEqual(EEndpointState::Available, remote2State);
+
+  const auto client1FinalState = Client1->State();
+  CheckEqual(EClientState::Complete, client1FinalState);
+
+  const auto client2FinalState = Client2->State();
+  CheckEqual(EClientState::Complete, client2FinalState);
 }
 
 // ----------------------------------------------------------------------------------------------------------------
