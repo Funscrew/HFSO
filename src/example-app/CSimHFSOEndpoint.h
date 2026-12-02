@@ -44,8 +44,10 @@ namespace HFSO::Tests
     void SetReceiveMsgCancel(EMsgType type, int nTimes);
 
 
-    CMsgHistory& GetSentMessage(EMsgType type);
-    CMsgHistory& GetReceivedMessage(EMsgType type);
+   const CMsgHistory* GetSentMessage(EMsgType type);
+   const CMsgHistory* GetSentMessage(EMsgType type, int afterTime);
+   const CMsgHistory* GetReceivedMessage(EMsgType type);
+   const CMsgHistory* GetReceivedMessage(EMsgType type, int afterTime);
 
   protected:
     virtual void SendMsg(CMsg* msg) override;
@@ -69,7 +71,7 @@ namespace HFSO::Tests
     EZQ<CMsgHistory, QUEUE_SIZE> CancelledMessages;
 
     void AddMessageToHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, CMsg& msg);
-    CMsgHistory& FindInHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, EMsgType type, int afterTime);
+    const CMsgHistory* FindInHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, EMsgType type, int afterTime);
   };
 
 }

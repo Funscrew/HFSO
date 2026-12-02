@@ -1,4 +1,4 @@
-#include "CTestContext.h"
+#include "CTestContext.h";
 #include "CSimHFSOEndpoint.h";
 
 using namespace HFSO::Tests;

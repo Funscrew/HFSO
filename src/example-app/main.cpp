@@ -78,6 +78,9 @@ int main(int argc, char* argv[]) {
 
   Log.Info("Intializing sockets...");
 
+  Log.Info("Test: DisconnectSignalsAreResentIfLost");
+  DisconnectSignalsAreResentIfLost();
+
   Log.Info("Test: CanManuallyDisconnectClient");
   CanManuallyDisconnectClient();
 

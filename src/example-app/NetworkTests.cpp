@@ -39,6 +39,22 @@ namespace HFSO::Tests
   }
 
   // ----------------------------------------------------------------------------------------------------------------
+  template <typename T>
+  void AssertGreaterThan(T val1, T val2) { 
+    if (val1 <= val2) { 
+      throw std::runtime_error("val1 is not greater than val2!");
+    }
+  }
+
+  // ----------------------------------------------------------------------------------------------------------------
+  template <typename T>
+  void AssertLessThan(T val1, T val2) {
+    if (val1 >= val2) {
+      throw std::runtime_error("val1 is not less than val2!");
+    }
+  }
+
+  // ----------------------------------------------------------------------------------------------------------------
   void AssertTrue(bool value) {
     if (!value) {
       throw std::runtime_error("Value is not true!");
@@ -65,6 +81,47 @@ namespace HFSO::Tests
   }
 
   // ----------------------------------------------------------------------------------------------------------------
+  // Shows that we can still disconnect even if the disconnect / ACK messages are blocked / lost by accident.
+  void DisconnectSignalsAreResentIfLost() {
+
+    CSetupOptions ops;
+    CTestContext context;
+    SetupDefaultTestContext(context, ops);
+
+    context.StartAll();
+    context.RunGame(1000);
+
+    AssertEqual(EClientState::Active, context.Client1->State());
+    AssertEqual(EClientState::Active, context.Client2->State());
+
+    auto c1 = context.Client1;
+    auto c2 = context.Client2;
+    auto r1 = (CSimHFSOEndpoint*)c1->GetRemote();
+    auto r2 = (CSimHFSOEndpoint*)c2->GetRemote();
+
+
+    // Even tho the first message is cancelled, it will eventually resend.
+    context.CancelNextMsg(r2, EMsgType::Disconnect, 1);
+    r1->Disconnect(EDisconnectReason::Normal);
+
+    int elapsed = context.RunUntilMessage(r2, EMsgDir::Receive, EMsgType::Disconnect, 500);
+
+    // Show that the disconnect message was sent twice.
+    auto h1 = r1->GetSentMessage(EMsgType::Disconnect);
+    auto h2 = r1->GetSentMessage(EMsgType::Disconnect, h1->Time);
+
+    // And received once.....
+    auto h3 = r2->GetReceivedMessage(EMsgType::Disconnect);
+    auto h4 = r2->GetReceivedMessage(EMsgType::Disconnect, h3->Time);
+
+    AssertNotNull(h3);
+    AssertNull(h4);
+
+    AssertGreaterThan(h3->Time, h2->Time);
+  }
+
+
+  // ----------------------------------------------------------------------------------------------------------------
   // Shows that we can manually disconnect a client, messages are exchanged as expected, and so on. 
   void CanManuallyDisconnectClient() {
     CSetupOptions ops;
@@ -77,33 +134,28 @@ namespace HFSO::Tests
     AssertEqual(EClientState::Active, context.Client1->State());
     AssertEqual(EClientState::Active, context.Client2->State());
 
-    // Client 1 does a manual disconnect.  Its remote should also disconnect:
     auto c1 = context.Client1;
     auto c2 = context.Client2;
     auto r1 = (CSimHFSOEndpoint*)c1->GetRemote();
     auto r2 = (CSimHFSOEndpoint*)c2->GetRemote();
 
+    // Client 1 does a manual disconnect.  Its remote should also disconnect:
     auto disconnectTime = context.Client1->Now();
     r1->Disconnect(EDisconnectReason::Normal);
 
     // Now we will run for some amount of time...
     context.RunGame(1000);
 
-    CMsgHistory& dSend = r1->GetSentMessage(EMsgType::Disconnect);
-    CMsgHistory& dAck = r1->GetReceivedMessage(EMsgType::DisconnectAck);
+    auto dSend = r1->GetSentMessage(EMsgType::Disconnect);
+    auto dAck = r1->GetReceivedMessage(EMsgType::DisconnectAck);
 
     // Show that the disconnect ack was in fact sent!
-    CMsgHistory& ackSend = r2->GetSentMessage(EMsgType::DisconnectAck);
+    auto ackSend = r2->GetSentMessage(EMsgType::DisconnectAck);
 
     // Show that we sent the disconnect message, and that it was sent at a certain time....
-    AssertTrue(dSend.Time >= disconnectTime);
-    AssertTrue(dSend.Time < dAck.Time);
-    AssertTrue(ackSend.Time < dAck.Time);
-
-    // A couple of ways to measure / record the signals...
-    // 1. Let's have a test endpint / client that will record the messages, and when they were received. (like time + message content).
-    // If we did that, then we can say for sure when stuff was sent / received.  We could even come up with a way to graph
-    // it for visual confirmation / debugging.....
+    AssertTrue(dSend->Time >= disconnectTime);
+    AssertTrue(dSend->Time < dAck->Time);
+    AssertTrue(ackSend->Time < dAck->Time);
 
     AssertEqual(EEndpointState::Available, r1->State());
     AssertEqual(EEndpointState::Available, r2->State());

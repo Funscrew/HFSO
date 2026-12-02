@@ -3,7 +3,7 @@
 #ifndef ICLOCKSOURCE_H
 #define ICLOCKSOURCE_H
 
-#include "platform.h"
+#include "Platform.h"
 
 // ============================================================================================================
 class IClockSource {

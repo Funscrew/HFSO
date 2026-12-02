@@ -28,32 +28,47 @@ void CSimHFSOEndpoint::SetReceiveMsgCancel(EMsgType type, int nTimes)
 }
 
 // ----------------------------------------------------------------------------------------------------------------
-CMsgHistory& CSimHFSOEndpoint::GetSentMessage(EMsgType type)
+const CMsgHistory* CSimHFSOEndpoint::GetSentMessage(EMsgType type)
 {
-  CMsgHistory& res = FindInHistory(SentMessages, type, -1);
+  return GetSentMessage(type, -1);
+}
+// ----------------------------------------------------------------------------------------------------------------
+const CMsgHistory* CSimHFSOEndpoint::GetSentMessage(EMsgType type, int afterTime)
+{
+  auto res = FindInHistory(SentMessages, type, afterTime);
+  return res;
+}
+
+
+// ----------------------------------------------------------------------------------------------------------------
+const CMsgHistory* CSimHFSOEndpoint::GetReceivedMessage(EMsgType type)
+{
+  return GetReceivedMessage(type, -1);
+}
+
+// ----------------------------------------------------------------------------------------------------------------
+const CMsgHistory* CSimHFSOEndpoint::GetReceivedMessage(EMsgType type, int afterTime)
+{
+  auto res = FindInHistory(ReceivedMessages, type, afterTime);
   return res;
 }
 
 // ----------------------------------------------------------------------------------------------------------------
-CMsgHistory& CSimHFSOEndpoint::GetReceivedMessage(EMsgType type)
-{
-  CMsgHistory& res = FindInHistory(ReceivedMessages, type, -1);
-  return res;
-}
-
-// ----------------------------------------------------------------------------------------------------------------
-CMsgHistory& CSimHFSOEndpoint::FindInHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, EMsgType type, int afterTime)
+const CMsgHistory* CSimHFSOEndpoint::FindInHistory(EZQ<CMsgHistory, QUEUE_SIZE>& queue, EMsgType type, int afterTime)
 {
   size_t size = queue.Count();
   for (size_t i = 0; i < size; i++)
   {
     CMsgHistory& e = queue.Peek(i);
     if (e.Msg.Header.Type == (uint8_t)type) {
-      return e;
+      if (afterTime != -1) {
+        if (e.Time <= afterTime) { continue; }
+      }
+      return &e;
     }
   }
 
-  throw std::runtime_error("Could not find a message with that type!");
+  return nullptr;
 }
 
 

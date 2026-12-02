@@ -27,5 +27,6 @@ namespace HFSO::Tests
   void CanTimeoutOnConnect();
   void CanConnectClients();
   void CanManuallyDisconnectClient();
+  void DisconnectSignalsAreResentIfLost();
 
 }
