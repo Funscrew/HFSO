@@ -20,6 +20,7 @@ namespace drewCo::Logging
 {
     namespace Levels {
         constexpr const char* Info = "Info";
+        constexpr const char* Warning = "Warning";
     }
 
     // =======================================================================================
@@ -30,10 +31,9 @@ namespace drewCo::Logging
 
     public:
         virtual void WriteLine(CSTRING level, CSTRING msg) = 0;
-        //virtual void WriteLine(CSTRING level, const char* msg, ...) = 0;
 
         virtual void Info(CSTRING msg) = 0;
-        //virtual void Info(const char* msg, ...) = 0;
+        virtual void Warning(CSTRING msg) = 0;
 
         // -----------------------------------------------------------------------------------
         void AddLevel(CSTRING level)
@@ -66,6 +66,12 @@ namespace drewCo::Logging
         virtual void Info(CSTRING msg) override
         {
             WriteLine(Levels::Info, msg);
+        }
+
+        // -----------------------------------------------------------------------------------
+        virtual void Warning(CSTRING msg) override
+        {
+          WriteLine(Levels::Warning, msg);
         }
     };
 
@@ -132,12 +138,24 @@ namespace drewCo::Logging
         void Info(CSTRING msg)
         {
             Info(msg.data());
-            //for (auto it = _Loggers.begin(); it != _Loggers.end(); it++)
-            //{
-            //    auto l = *it;
-            //    l->Info(msg);
-            //}
         }
+
+
+        // -----------------------------------------------------------------------------------
+        void Warning(const char* fmt, ...)
+        {
+          std::va_list args;
+          va_start(args, fmt);
+          WriteIt(Levels::Warning, fmt, args);
+          va_end(args);
+        }
+
+        // -----------------------------------------------------------------------------------
+        void Warning(CSTRING msg)
+        {
+          Warning(msg.data());
+        }
+
     };
 
 

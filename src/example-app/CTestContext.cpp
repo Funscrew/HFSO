@@ -1,8 +1,9 @@
 #include "CTestContext.h";
 #include "CSimHFSOEndpoint.h";
+#include "drewCo.Logging.hpp";
 
 using namespace HFSO::Tests;
-
+using namespace drewCo::Logging;
 
 // ----------------------------------------------------------------------------------------------------------------
 void CTestContext::StartAll() {
@@ -11,8 +12,6 @@ void CTestContext::StartAll() {
   // NOTE: We could add some kind of start delay here too?  What would we be testing with that setup...?
   Client2->Start();
 }
-
-
 
 
 // ----------------------------------------------------------------------------------------------------------------
@@ -90,7 +89,7 @@ bool CTestContext::RunFrame(CHFSOClient* client)
 }
 
 // ----------------------------------------------------------------------------------------------------------------
-int CTestContext::RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime)
+int CTestContext::RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime, bool throwOnTimeout)
 {
   int res = 0;
 
@@ -101,7 +100,7 @@ int CTestContext::RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgTyp
     ++res;
 
     bool gotMessage = false;
-    switch(dir) { 
+    switch (dir) {
     case EMsgDir::Send:
     {
       gotMessage = (EMsgType)target->LastSentMessage.Header.Type == msgType;
@@ -116,12 +115,19 @@ int CTestContext::RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgTyp
       throw std::runtime_error("Invalid message direction!");
     }
 
-    if (gotMessage) { 
+    if (gotMessage) {
       return res;
     }
   }
-  
-  throw std::runtime_error("Max time elapsed before expected signal was detected!");
+
+  constexpr char* ERR_MSG = "Max time elapsed before expected signal was detected!";
+  if (throwOnTimeout) {
+    throw std::runtime_error(ERR_MSG);
+  }
+  else {
+    Log.Warning(ERR_MSG);
+    return -1;
+  }
 }
 
 // ----------------------------------------------------------------------------------------------------------------

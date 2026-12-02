@@ -64,6 +64,14 @@ void InterruptHandler(int signal)
   }
 }
 
+template<typename T>
+void RunTest(const char* name, T&& test)
+{
+  Log.Info(std::string("Test: ") + name);
+  test();
+}
+
+#define RUN_TEST(x) RunTest(#x, x)
 
 // ------------------------------------------------------------------------------------------------------------------------
 int main(int argc, char* argv[]) {
@@ -78,20 +86,17 @@ int main(int argc, char* argv[]) {
 
   Log.Info("Intializing sockets...");
 
-  Log.Info("Test: DisconnectSignalsAreResentIfLost");
-  DisconnectSignalsAreResentIfLost();
+  // RUN_TEST(ForcedDisconnectWorksIfNoDisconnectOrACKAreReceived);
+  
+  RUN_TEST(DisconnectACKSignalsAreResentIfLost);
 
-  Log.Info("Test: CanManuallyDisconnectClient");
-  CanManuallyDisconnectClient();
+  RUN_TEST(DisconnectSignalsAreResentIfLost);
 
+  RUN_TEST(CanManuallyDisconnectClient);
 
-  // Let's run some tests here.....
-  Log.Info("Test: CanTimeoutOnConnect");
-  CanTimeoutOnConnect();
+  RUN_TEST(CanTimeoutOnConnect);
 
-
-  Log.Info("Test: CanConnectClients");
-  CanConnectClients();
+  RUN_TEST(CanConnectClients);
 
 
   Log.Info("Tests are OK!");

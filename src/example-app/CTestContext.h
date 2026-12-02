@@ -93,7 +93,7 @@ namespace HFSO::Tests
     /// <returns>
     /// The number of milliseconds that have actually passed.
     /// </returns>
-    int RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime);
+    int RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime, bool throwOnTimeout = true);
 
     /// <summary>
     /// The next message of given type on given endpoint will be deliberately stuffed on receive.

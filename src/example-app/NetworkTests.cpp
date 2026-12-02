@@ -24,6 +24,14 @@ namespace HFSO::Tests
 
   // ----------------------------------------------------------------------------------------------------------------
   template <typename T>
+  void AssertNotEqual(T l, T r) {
+    if (l == r) {
+      throw std::runtime_error("Values are equal!");
+    }
+  }
+
+  // ----------------------------------------------------------------------------------------------------------------
+  template <typename T>
   void AssertNotNull(T* instance) {
     if (instance == nullptr) {
       throw std::runtime_error("Instance is not null!");
@@ -81,9 +89,37 @@ namespace HFSO::Tests
   }
 
   // ----------------------------------------------------------------------------------------------------------------
-  // Shows that we can still disconnect even if the disconnect / ACK messages are blocked / lost by accident.
-  void DisconnectSignalsAreResentIfLost() {
+  void ForcedDisconnectWorksIfNoDisconnectOrACKAreReceived() {
+  AssertFail("finish me!");
+  }
 
+  // ----------------------------------------------------------------------------------------------------------------
+  // This shows that even if an ACK signal is lost, it will get resent.
+  void DisconnectACKSignalsAreResentIfLost()  {
+
+    CSetupOptions ops;
+    CTestContext context;
+    SetupDefaultTestContext(context, ops);
+
+    context.StartAll();
+    context.RunGame(1000);
+
+    AssertEqual(EClientState::Active, context.Client1->State());
+    AssertEqual(EClientState::Active, context.Client2->State());
+
+    auto r1 = (CSimHFSOEndpoint*)context.Client1->GetRemote();
+    auto r2 = (CSimHFSOEndpoint*)context.Client2->GetRemote();
+
+    context.CancelNextMsg(r1, EMsgType::DisconnectAck, 1);
+    int elapsed = context.RunUntilMessage(r1, EMsgDir::Receive, EMsgType::DisconnectAck, 1000);
+    AssertNotEqual(-1, elapsed);
+
+  }
+
+  // ----------------------------------------------------------------------------------------------------------------
+  // Shows that we can still disconnect even if the disconnect / ACK messages are blocked / lost by accident.
+  void DisconnectSignalsAreResentIfLost() 
+  {
     CSetupOptions ops;
     CTestContext context;
     SetupDefaultTestContext(context, ops);
