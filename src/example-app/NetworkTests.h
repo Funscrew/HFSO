@@ -38,10 +38,13 @@ namespace HFSO::Tests
   void DisconnectSignalsAreResentIfLost();
 
   /// <summary>
+  /// If the disconnect signals are lost, the initiating client forcibly disconnects and the other client times out due to inactivity.
+  /// </summary>
+  void ForcedDisconnectWorksIfNoDisconnectSignalsAreReceived();
+
+  /// <summary>
   /// This shows that we will forcibly disconnect if we don't receive any ACKS after a certain amount of time.
   /// The other client, will operate as normal, sending ACKS until the disconnect period ends.
-  /// In the case where the other client doesn't send ACKS b/c it doesn't receive disconnect signals,
-  /// it will experience an idle timeout (whatever that period is set to)
   /// </summary>
   void ForcedDisconnectWorksIfNoDisconnectACKsAreReceived();
 

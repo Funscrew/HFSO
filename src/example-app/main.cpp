@@ -86,6 +86,8 @@ int main(int argc, char* argv[]) {
 
   Log.Info("Intializing sockets...");
 
+  RUN_TEST(ForcedDisconnectWorksIfNoDisconnectSignalsAreReceived);
+
   RUN_TEST(ForcedDisconnectWorksIfNoDisconnectACKsAreReceived);
   
   RUN_TEST(DisconnectACKSignalsAreResentIfLost);

@@ -23,72 +23,71 @@ namespace HFSO::Tests
   }
 
   // ----------------------------------------------------------------------------------------------------------------
-  void ForcedDisconnectWorksIfNoDisconnectACKsAreReceived() {
+  void ForcedDisconnectWorksIfNoDisconnectSignalsAreReceived()
+  {
+    // Client 2 never receives the disconnect signal.
+    // Client 1 will forcibly disconnect, and Client 2 will experience an idle timeout / forcibly disconnect.
+    CTestContext context;
+    SetupAndStartContext(context);
 
-    // Condition 2: Client 2 never receives the disconnect signal.
-  // Client 1 will forcibly disconnect, and Client 2 will experience an idle timeout / forcibly disconnect.
-    {
-      CTestContext context;
-      SetupAndStartContext(context);
+    auto r1 = (CSimHFSOEndpoint*)context.Client1->GetRemote();
+    auto r2 = (CSimHFSOEndpoint*)context.Client2->GetRemote();
 
-      auto r1 = (CSimHFSOEndpoint*)context.Client1->GetRemote();
-      auto r2 = (CSimHFSOEndpoint*)context.Client2->GetRemote();
+    context.CancelNextMsg(r2, EMsgType::Disconnect, UNLIMITED);
+    r1->Disconnect(EDisconnectReason::Normal);
 
-      context.CancelNextMsg(r2, EMsgType::Disconnect, UNLIMITED);
-      r1->Disconnect(EDisconnectReason::Normal);
+    context.RunGame(DEFAULT_IDLE_TIMEOUT * 1.1);
 
-      context.RunGame(DEFAULT_IDLE_TIMEOUT * 1.1);
+    auto dMsg = r2->GetReceivedMessage(EMsgType::Disconnect);
+    CheckNull(dMsg);
 
+    const auto disconnectReason = r1->DisconnectReason();
+    CheckEqual(disconnectReason, EDisconnectReason::DisconnectTimeout);
 
-      auto dMsg = r2->GetReceivedMessage(EMsgType::Disconnect);
-      CheckNull(dMsg);
+    const auto idleReason = r2->DisconnectReason();
+    CheckEqual(idleReason, EDisconnectReason::IdleTimeout);
 
+    context.VerifyDisconnectStates();
+  }
 
-      CheckEqual(r1->DisconnectReason(), EDisconnectReason::DisconnectTimeout);
-      CheckEqual(r2->DisconnectReason(), EDisconnectReason::IdleTimeout);
-
-      context.VerifyDisconnectStates();
-    }
-
-    // Condition 1: Client 1 doesn't receive any ACKs on disconnect.
+  // ----------------------------------------------------------------------------------------------------------------
+  void ForcedDisconnectWorksIfNoDisconnectACKsAreReceived()
+  {
+    // Client 1 doesn't receive any ACKs on disconnect.
     // It will simply time out and forcibly disconnect in these cases.
-    {
-      CTestContext context;
-      SetupAndStartContext(context);
+    CTestContext context;
+    SetupAndStartContext(context);
 
-      auto r1 = (CSimHFSOEndpoint*)context.Client1->GetRemote();
-      auto r2 = (CSimHFSOEndpoint*)context.Client2->GetRemote();
+    auto r1 = (CSimHFSOEndpoint*)context.Client1->GetRemote();
+    auto r2 = (CSimHFSOEndpoint*)context.Client2->GetRemote();
 
-      context.CancelNextMsg(r1, EMsgType::DisconnectAck, 100);
-      r1->Disconnect(EDisconnectReason::Normal);
+    context.CancelNextMsg(r1, EMsgType::DisconnectAck, 100);
+    r1->Disconnect(EDisconnectReason::Normal);
 
-      // I think that we can add some listeners for disconnects here....
-      bool r1DisconnectTimeout = false;
-      r1->OnStateChanged.Add([&r1DisconnectTimeout, &r1](void* sender, CEndpointStateChangedArgs& args) {
-        if (args.NewState == EEndpointState::Disconnected) {
-          r1DisconnectTimeout = r1->DisconnectReason() == EDisconnectReason::DisconnectTimeout;
-        }
-        });
+    // I think that we can add some listeners for disconnects here....
+    bool r1DisconnectTimeout = false;
+    r1->OnStateChanged.Add([&r1DisconnectTimeout, &r1](void* sender, CEndpointStateChangedArgs& args) {
+      if (args.NewState == EEndpointState::Disconnected) {
+        r1DisconnectTimeout = r1->DisconnectReason() == EDisconnectReason::DisconnectTimeout;
+      }
+      });
 
-      bool r2NormalDisconnect = false;
-      r2->OnStateChanged.Add([&r2NormalDisconnect, &r2](void* sender, CEndpointStateChangedArgs& args) {
-        if (args.NewState == EEndpointState::Disconnected) {
-          r2NormalDisconnect = r2->DisconnectReason() == EDisconnectReason::Normal;
-        }
-        });
+    bool r2NormalDisconnect = false;
+    r2->OnStateChanged.Add([&r2NormalDisconnect, &r2](void* sender, CEndpointStateChangedArgs& args) {
+      if (args.NewState == EEndpointState::Disconnected) {
+        r2NormalDisconnect = r2->DisconnectReason() == EDisconnectReason::Normal;
+      }
+      });
 
-      // Run the sim for a while and show that we never got any ACKS, and forcibly disconnected.
-      int elapsed = context.RunUntilMessage(r1, EMsgDir::Receive, EMsgType::DisconnectAck, DEFAULT_DISCONNECT_TIMEOUT * 2, false);
-      CheckEqual(elapsed, -1);
+    // Run the sim for a while and show that we never got any ACKS, and forcibly disconnected.
+    int elapsed = context.RunUntilMessage(r1, EMsgDir::Receive, EMsgType::DisconnectAck, DEFAULT_DISCONNECT_TIMEOUT * 2, false);
+    CheckEqual(elapsed, -1);
 
-      // Make sure that the correct disconnect things happened on both clients.
-      CheckTrue(r1DisconnectTimeout);
-      CheckTrue(r2NormalDisconnect);
+    // Make sure that the correct disconnect things happened on both clients.
+    CheckTrue(r1DisconnectTimeout);
+    CheckTrue(r2NormalDisconnect);
 
-      context.VerifyDisconnectStates();
-    }
-
-
+    context.VerifyDisconnectStates();
   }
 
   // ----------------------------------------------------------------------------------------------------------------
