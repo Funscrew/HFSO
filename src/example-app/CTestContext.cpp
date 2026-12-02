@@ -137,11 +137,10 @@ int CTestContext::RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgTyp
 void CTestContext::CancelNextMsg(CSimHFSOEndpoint* target, EMsgType msgType, int nTimes)
 {
   target->SetReceiveMsgCancel(msgType, nTimes);
-  // throw std::runtime_error("finish me!");
 }
 
 // ----------------------------------------------------------------------------------------------------------------
-void CTestContext::CheckDisconnectIsOK()
+void CTestContext::VerifyDisconnectStates()
 {
   auto r1 = Client1->GetRemote();
   auto r2 = Client2->GetRemote();

@@ -2,6 +2,7 @@
 
 using namespace HFSO::Tests;
 
+constexpr int UNLIMITED = -1;
 
 // ----------------------------------------------------------------------------------------------------------------
 CSimHFSOEndpoint::CSimHFSOEndpoint(CPlayer& data_, CHFSOClient* parent_, IUdpBlaster* udp_)
@@ -82,14 +83,20 @@ void CSimHFSOEndpoint::OnMessage(const CMsg* msg, size_t msgSize, const sockaddr
   if (it != _ToCancel.end())
   {
     int count = _ToCancel[msgType];
-    cancel = count > 0;
-    count--;
-    if (count <= 0) {
-      _ToCancel.erase(msgType);
+    if (count == UNLIMITED) {
+      cancel = true;
     }
     else {
-      _ToCancel[msgType] = count;
+      cancel = count > 0;
+      count--;
+      if (count <= 0) {
+        _ToCancel.erase(msgType);
+      }
+      else {
+        _ToCancel[msgType] = count;
+      }
     }
+
   }
 
   if (!cancel) {

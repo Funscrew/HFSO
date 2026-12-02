@@ -209,6 +209,8 @@ namespace funscrew::HFSO {
 
     if (!isForMe) { return; }
 
+    _ConnectData.LastReceived = Now();
+
     // Make sure we are coming from the right place.
     // See notes on 'RemoteMagic' for more information.
     if (!msg->IsSyncMessage()) {
@@ -286,6 +288,11 @@ namespace funscrew::HFSO {
       // TODO: Check time for + send quality report.
       // TODO: Check time for + send keepalive messages (no reply needed)
       // TODO: Check time for + disconnect if we stopped receiving from the remote.
+      int idleElapsed = now - _ConnectData.LastReceived;
+      if (idleElapsed >= _Parent->_Options.IdleTimeout)
+      {
+        Disconnect(EDisconnectReason::IdleTimeout);
+      }
       // --> In this case we will start sending out the disconnect notices each update.
       // If we don't receive them in a timely fashion, then we will force the disconnect.
       // This is how the normal disconnect logic is going to work...
@@ -302,11 +309,15 @@ namespace funscrew::HFSO {
         auto sinceLast = now - _ConnectData.LastDisconnectMsg;
         if (sinceLast >= _Parent->_Options.ResendInterval)
         {
+          // TODO: Let's use an array to see when a certain last message was sent....
+          // Then a convenience function to measure the elapsed time since it was sent....
           if (_ConnectData.IsRemoteDisconnect) {
             SendDisconnectAck();
+            _ConnectData.LastDisconnectMsg = now;
           }
           else {
             SendDisconnectMessage();
+            _ConnectData.LastDisconnectMsg = now;
           }
         }
       }
@@ -334,6 +345,7 @@ namespace funscrew::HFSO {
   void CHFSOEndpoint::Disconnect(EDisconnectReason reason)
   {
     // TODO: Log this event....
+    _DisconnectReason = reason;
 
     switch (reason) {
 
@@ -362,6 +374,10 @@ namespace funscrew::HFSO {
     {
       if (!_ConnectData.IsRemoteDisconnect) {
         Log.Warning("Unexpected disconnect timeout was encountered!");
+      }
+      else {
+        // This is the expected behaviour for a disconnect timeout when the remote initiated the disconnect.
+        _DisconnectReason = EDisconnectReason::Normal;
       }
       SetState(EEndpointState::Disconnected);
     }

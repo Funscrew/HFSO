@@ -79,7 +79,7 @@ namespace HFSO::Tests
     /// <summary>
     /// Makes sure that all endpoints + clients are correctly disconnected.
     /// </summary>
-    void CheckDisconnectIsOK();
+    void VerifyDisconnectStates();
 
     // --------------------------------------------------------------------------------------------------------------------------
     /// <param name="setInputs">Callback for each frame and player so their inputs for the frame can be set.  Args are: input data, player index, currentTime</param>
@@ -102,22 +102,15 @@ namespace HFSO::Tests
     int RunUntilMessage(CSimHFSOEndpoint* target, EMsgDir dir, EMsgType msgType, int maxTime, bool throwOnTimeout = true);
 
     /// <summary>
-    /// The next message of given type on given endpoint will be deliberately stuffed on receive.
+    /// The next message of given type on given endpoint will be deliberately cancelled on receive.
     /// This is used to simulate dropped packets.
-    /// The message will be stuffed nTimes!
+    /// The message will be cancelled nTimes!
     /// </summary>
-    /// <param name="nTimes">The number of times to stuff the message.  Set to -1 to stuff an unlimited number of times.</param>
+    /// <param name="nTimes">The number of times to cancel the message.  Set to -1 to cancel an unlimited number of times.</param>
     void CancelNextMsg(CSimHFSOEndpoint* target, EMsgType msgType, int nTimes);
   };
 
-  //void InitTests();
-  //void SetupTestContext(CTestContext& context, const CSetupOptions& setupOps);
-  //void SetupDefaultTestContext(CTestContext& context, CSetupOptions& ops);
 
-  //// TEST CASES:
-  //void CanTimeoutOnConnect();
-  //void CanConnectClients();
-  //void CanManuallyDisconnectClient();
 }
 
 

@@ -108,6 +108,7 @@ namespace funscrew::HFSO
     /// NOTE: This is not the same as when it was put on the wire, rather last time that SendMsg was called.
     /// </summary>
     int LastMsg = 0;
+    int LastReceived = 0;
 
     int ConnectStart = 0;
     int LastConnectMsg = 0;
@@ -124,7 +125,7 @@ namespace funscrew::HFSO
 
   // ============================================================================================================
   enum class EDisconnectReason : uint8_t { 
-    Invalid = 0,
+    Unknown = 0,
     /// <summary>
     /// This is a normal disconnect.  We will wait around for an ACK response
     /// from the remote.
@@ -172,6 +173,7 @@ namespace funscrew::HFSO
 
     // Properties =
     inline EEndpointState State() const { return _State; }
+    inline EDisconnectReason DisconnectReason() const { return _DisconnectReason; }
     inline const CPlayer* PlayerData() const { return &_PlayerData; }
 
     inline CConnectData& ConnectData() { return _ConnectData; }
@@ -224,6 +226,7 @@ namespace funscrew::HFSO
     IUdpBlaster* _UDP = nullptr;
 
     EEndpointState _State = EEndpointState::Available;
+    EDisconnectReason _DisconnectReason = EDisconnectReason::Unknown;
 
     // Don't write to it!
     CPlayer _PlayerData;
